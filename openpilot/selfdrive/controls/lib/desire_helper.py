@@ -50,7 +50,7 @@ class DesireHelper:
       self.turn_pocket_merge = self.params.get_bool("TurnPocketMerge")
       self.left_line_guard = self.params.get_bool("LeftLineGuard")
       speed_unit = CV.KPH_TO_MS if self.params.get_bool("IsMetric") else CV.MPH_TO_MS
-      self.turn_pocket_speed = self.params.get_float("TurnPocketSpeed") * speed_unit
+      self.turn_pocket_speed = float(self.params.get("TurnPocketSpeed") or 0) * speed_unit
     self.param_read_counter += 1
 
   def update(self, carstate, lateral_active, lane_change_prob, left_edge_detected=False, right_edge_detected=False):
