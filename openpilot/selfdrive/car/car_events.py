@@ -5,6 +5,7 @@ from opendbc.car.car_helpers import interfaces
 from opendbc.car.interfaces import MAX_CTRL_SPEED
 from opendbc.car.toyota.values import ToyotaFlags
 
+from openpilot.common.params import Params
 from openpilot.selfdrive.selfdrived.events import Events
 
 ButtonType = structs.CarState.ButtonEvent.Type
@@ -21,6 +22,9 @@ class CarEvents:
     self.low_speed_alert = False
     self.no_steer_warning = False
     self.silent_steer_warning = True
+    self._params = Params()
+    self._mdps_alert_frame = 0
+    self._mdps_dropout_alert = self._params.get_bool("MdpsDropoutAlert")
 
   def update(self, CS: car.CarState, CS_prev: car.CarState, CC: car.CarControl):
     if self.CP.brand in ('body', 'mock'):
@@ -164,8 +168,16 @@ class CarEvents:
 
     # Handle permanent and temporary steering faults
     self.steering_unpressed = 0 if CS.steeringPressed else self.steering_unpressed + 1
+    self._mdps_alert_frame += 1
+    if self._mdps_alert_frame % 50 == 0:
+      self._mdps_dropout_alert = self._params.get_bool("MdpsDropoutAlert")
+
     if CS.steerFaultTemporary:
-      if CS.steeringPressed and (not CS_prev.steerFaultTemporary or self.no_steer_warning):
+      if self._mdps_dropout_alert and not CS.standstill:
+        self.no_steer_warning = False
+        self.silent_steer_warning = False
+        events.add(EventName.steerTempUnavailable)
+      elif CS.steeringPressed and (not CS_prev.steerFaultTemporary or self.no_steer_warning):
         self.no_steer_warning = True
       else:
         self.no_steer_warning = False

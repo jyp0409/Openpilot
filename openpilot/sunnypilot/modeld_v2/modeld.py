@@ -43,6 +43,7 @@ from openpilot.selfdrive.modeld.modeld import ChestnutGpuState
 from openpilot.sunnypilot.modeld_v2.fill_model_msg import fill_model_msg, fill_pose_msg, PublishState, get_curvature_from_output
 from openpilot.sunnypilot.modeld_v2.parse_model_outputs import Parser
 from openpilot.sunnypilot.modeld_v2.blendful import Blendful
+from openpilot.sunnypilot.modeld_v2.rural_road import RuralRoadControl
 from openpilot.sunnypilot.modeld_v2.constants import ModelConstants, Plan
 from openpilot.sunnypilot.modeld_v2.meta_helper import load_meta_constants
 from openpilot.sunnypilot.modeld_v2.camera_offset_helper import CameraOffsetHelper
@@ -403,6 +404,9 @@ def main(demo=False):
   meta_constants = load_meta_constants()
   RELC = RoadEdgeLaneChangeController()
   blendful = Blendful()
+  rural_road = RuralRoadControl()
+  rural_road_enabled = False
+  rural_road_offset = 0.4
   blendful_enabled = False
   turn_clear_pending = False
   turn_clear_due = False
@@ -450,6 +454,8 @@ def main(demo=False):
       model.PLANPLUS_CONTROL = params.get("PlanplusControl", return_default=True)
       camera_offset_helper.load_offset(params)
       blendful_enabled = params.get_bool("Blendful")
+      rural_road_enabled = params.get_bool("RuralRoadControl")
+      rural_road_offset = float(params.get("RuralRoadOffset", return_default=True))
     lat_delay = model.lat_delay + model.LAT_SMOOTH_SECONDS
     if sm.updated["extrinsicsCalibration"] and sm.seen['narrowRoadCameraState'] and sm.seen['deviceState']:
       device_from_calib_euler = np.array(sm["extrinsicsCalibration"].rpyCalib, dtype=np.float32)
@@ -534,8 +540,10 @@ def main(demo=False):
       if not sm['carControl'].latActive:
         prev_action.desiredCurvature = sm['controlsState'].curvature
       blendful_active = desire == log.Desire.none and DH.lane_change_state == log.LaneChangeState.off
-      action = model.get_action_from_model(model_output, prev_action, lat_action_t, long_action_t, v_ego,
-                                           partial(blendful.update, model_output, v_ego, blendful_active, enabled=blendful_enabled))
+      def _lat_assist_cb(model_curvature):
+        return (blendful.update(model_output, v_ego, blendful_active, model_curvature, enabled=blendful_enabled) +
+                rural_road.update(model_output, v_ego, blendful_active, enabled=rural_road_enabled, target_bias=rural_road_offset))
+      action = model.get_action_from_model(model_output, prev_action, lat_action_t, long_action_t, v_ego, _lat_assist_cb)
       prev_action = action
       fill_model_msg(drivingdata_send, modelv2_send, model_output, action,
                      publish_state, meta_main.frame_id, meta_extra.frame_id, frame_id,

@@ -37,6 +37,8 @@ ALERT_COLORS = {
   AlertStatus.userPrompt: rl.Color(0xDA, 0x6F, 0x25, 0xF1),  # #DA6F25 with alpha 0xF1
   AlertStatus.critical: rl.Color(0xC9, 0x22, 0x31, 0xF1),    # #C92231 with alpha 0xF1
 }
+CURVE_ASSIST_GREEN = rl.Color(0x1E, 0x8E, 0x3E, 0xF1)
+_curve_assist_armed = False
 
 
 @dataclass
@@ -95,6 +97,34 @@ def get_alert(sm: messaging.SubMaster) -> Alert | None:
 
   # No alert if size is none
   if ss.alertSize == 0:
+    global _curve_assist_armed
+    cc = sm['carControl']
+    cs = sm['carState']
+    ctrl = sm['controlsState']
+    if cc.latActive and ctrl.lateralControlState.which() == 'angleState':
+      actual = abs(cs.steeringAngleDeg)
+      desired = abs(ctrl.lateralControlState.angleState.steeringAngleDesiredDeg)
+      if max(actual, desired) >= 115.0:
+        _curve_assist_armed = True
+        return Alert(
+          text1=tr("Curve Assistant Active"),
+          text2=tr("Approaching Steering Limit"),
+          size=AlertSize.mid,
+          status=AlertStatus.normal,
+          alert_type="curveAssistantGreen",
+        )
+      elif _curve_assist_armed:
+        if actual < 25.0:
+          _curve_assist_armed = False
+          return None
+        return Alert(
+          text1=tr("Unwinding Assist Active"),
+          text2=tr("Returning to Lane Center"),
+          size=AlertSize.mid,
+          status=AlertStatus.normal,
+          alert_type="curveAssistantGreen",
+        )
+    _curve_assist_armed = False
     return None
 
   # Don't get old alert
@@ -147,7 +177,10 @@ class AlertRenderer(Widget):
                         rect.width - ALERT_MARGIN * 2, h - ALERT_MARGIN * 2)
 
   def _draw_background(self, rect: rl.Rectangle, alert: Alert) -> None:
-    color = ALERT_COLORS.get(alert.status, ALERT_COLORS[AlertStatus.normal])
+    if alert.alert_type == "curveAssistantGreen":
+      color = CURVE_ASSIST_GREEN
+    else:
+      color = ALERT_COLORS.get(alert.status, ALERT_COLORS[AlertStatus.normal])
 
     if alert.size != AlertSize.full:
       roundness = ALERT_BORDER_RADIUS / (min(rect.width, rect.height) / 2)

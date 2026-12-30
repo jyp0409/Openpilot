@@ -180,7 +180,14 @@ class TorqueBar(Widget):
       lateral_acceleration = actual_lateral_accel - roll_compensation
       max_lateral_acceleration = ui_state.CP.maxLateralAccel if ui_state.CP else DEFAULT_MAX_LAT_ACCEL
 
-      torque = (lateral_acceleration + accel_diff) / max_lateral_acceleration if car_control.latActive else 0.0
+      if car_control.latActive:
+        accel_util = (lateral_acceleration + accel_diff) / max_lateral_acceleration
+        desired_angle = controls_state.lateralControlState.angleState.steeringAngleDesiredDeg if controls_state.lateralControlState.which() == 'angleState' else 0.0
+        peak_angle = desired_angle if abs(desired_angle) > abs(car_state.steeringAngleDeg) else car_state.steeringAngleDeg
+        angle_util = peak_angle / 140.0
+        torque = angle_util if abs(angle_util) > abs(accel_util) else accel_util
+      else:
+        torque = 0.0
     else:
       torque = -ui_state.sm['carOutput'].actuatorsOutput.torque
     self._torque_filter.update(float(np.clip(np.nan_to_num(torque), -1, 1)))

@@ -2039,34 +2039,37 @@
       "description": "Driving model behavior and camera calibration",
       "sections": [
         {
-          "id": "model_behavior",
-          "title": "Model Behavior",
-          "description": "Lane desire, Blendful lane centering, and lead-vehicle awareness tuning",
+          "id": "curve_assistant",
+          "title": "Curve Assistant",
+          "description": "Everyday sweeping curves and highway ramps within stock steering limits",
           "items": [
             {
-              "key": "Blendful",
-              "widget": "toggle",
-              "title": "Blendful (Alpha)",
-              "description": "Adds a gentle nudge toward lane center on top of the model's own steering, stronger when lane lines are clear. Yields around obstacles. Not available with the Default model.",
-              "enablement": [
-                {
-                  "type": "capability",
-                  "field": "custom_model_active",
-                  "equals": true
-                }
-              ]
-            },
+              "key": "TurnPersonality",
+              "widget": "option",
+              "title": "Curve Assistant Personality",
+              "description": "0 = Flat Center (stock), 1 = Standard Curve, 2 = Balanced Curve, 3 = Aggressive Curve. Includes smooth, jerk-limited curve exit unwinding.",
+              "min": 0,
+              "max": 3,
+              "step": 1
+            }
+          ]
+        },
+        {
+          "id": "sharp_turn_assistant",
+          "title": "90-Degree Turn Assistant [ALPHA]",
+          "description": "Blinker-triggered sharp intersection turns",
+          "items": [
             {
               "key": "LaneTurnDesire",
               "widget": "toggle",
-              "title": "Use Lane Turn Desires",
-              "description": "If you are driving at 20 mph (32 km/h) or below and have your blinker on, the car will plan a turn in that direction at the nearest drivable path. This prevents situations (like at red lights) where the car might plan the wrong turn direction."
+              "title": "90-Degree Turn Assistant [ALPHA]",
+              "description": "Alpha Feature: Uses your turn signal below the set speed to trigger sharp intersection turns. Hardware Notice: Automated steering is capped by stock MDPS firmware (~140 deg on Kia EV9). Tight 90-degree turns still require manual assistance through the apex."
             },
             {
               "key": "LaneTurnValue",
               "widget": "option",
-              "title": "Adjust Lane Turn Speed",
-              "description": "Set the maximum speed for lane turn desires.",
+              "title": "Max Activation Speed",
+              "description": "Set the maximum speed for blinker-triggered 90-degree turns.",
               "min": 0,
               "max": 25,
               "step": 1,
@@ -2090,7 +2093,7 @@
             {
               "key": "LaneTurnDelay",
               "widget": "option",
-              "title": "Lane Turn Desire Delay",
+              "title": "Turn Signal Delay",
               "description": "Delay in seconds before triggering a 90-degree turn desire.",
               "min": 0.5,
               "max": 5.0,
@@ -2107,7 +2110,7 @@
               "key": "LaneTurnStartBelowSpeed",
               "widget": "toggle",
               "title": "Start Turn Timer Below Max Speed",
-              "description": "Start the turn delay countdown only after vehicle speed drops below the max lane turn speed. When off, the timer starts as soon as the blinker is engaged.",
+              "description": "Start the turn delay countdown only after vehicle speed drops below the max activation speed. When off, the timer starts as soon as the blinker is engaged.",
               "enablement": [
                 {
                   "type": "param",
@@ -2153,6 +2156,71 @@
                   "equals": true
                 }
               ]
+            }
+          ]
+        },
+        {
+          "id": "lfa2_steering_assist",
+          "title": "EV9 / LFA2 Steering Assist",
+          "description": "Hardware-specific handoff and safety improvements for HKG LFA2 steering",
+          "items": [
+            {
+              "key": "SoftenLfa2Override",
+              "widget": "option",
+              "title": "Soften Driver Override (LFA2)",
+              "description": "Lowers high-torque override resistance to reduce MDPS Fault Code 2 dropouts during manual assist (0 = Stock 0.30, 1 = Firm 0.25, 2 = Balanced 0.20, 3 = Light 0.16, 4 = Soft 0.12).",
+              "min": 0,
+              "max": 4,
+              "step": 1
+            },
+            {
+              "key": "MdpsDropoutAlert",
+              "widget": "toggle",
+              "title": "MDPS Dropout Alert",
+              "description": "Shows a Steering Assist Temporarily Unavailable alert if the steering rack drops out during manual assist instead of failing silently."
+            }
+          ]
+        },
+        {
+          "id": "model_behavior",
+          "title": "Lane Keeping & Calibration",
+          "description": "Rural road positioning, Blendful lane centering, and steering delay tuning",
+          "items": [
+            {
+              "key": "RuralRoadControl",
+              "widget": "toggle",
+              "title": "Rural Road Control",
+              "description": "Gently shifts right on unmarked 2-lane bidirectional roads instead of riding the center, while maintaining a safety buffer from the right road edge."
+            },
+            {
+              "key": "RuralRoadOffset",
+              "widget": "option",
+              "title": "Unmarked Road Right Offset",
+              "description": "Right-side bias applied on unmarked 2-lane roads (0.3 m Mild, 0.4 m Balanced, 0.5 m Strong).",
+              "min": 0.3,
+              "max": 0.5,
+              "step": 0.1,
+              "unit": "meters",
+              "enablement": [
+                {
+                  "type": "param",
+                  "key": "RuralRoadControl",
+                  "equals": true
+                }
+              ]
+            },
+            {
+              "key": "Blendful",
+              "widget": "toggle",
+              "title": "Blendful (Alpha)",
+              "description": "Adds a gentle nudge toward lane center on top of the model's own steering, stronger when lane lines are clear. Yields around obstacles. Not available with the Default model.",
+              "enablement": [
+                {
+                  "type": "capability",
+                  "field": "custom_model_active",
+                  "equals": true
+                }
+              ]
             },
             {
               "key": "LeftLineGuard",
@@ -2193,22 +2261,6 @@
                 {
                   "type": "param",
                   "key": "ShowAdvancedControls",
-                  "equals": true
-                }
-              ]
-            },
-            {
-              "key": "TurnPersonality",
-              "widget": "option",
-              "title": "90-Degree Turn Personality",
-              "description": "Adjusts low-speed steering smoothness filter and lateral G-force headroom (0 = Default, 1 = Moderate, 2 = Aggressive). Hardware 175 deg MDPS limit still applies.",
-              "min": 0,
-              "max": 2,
-              "step": 1,
-              "enablement": [
-                {
-                  "type": "param",
-                  "key": "LaneTurnDesire",
                   "equals": true
                 }
               ]

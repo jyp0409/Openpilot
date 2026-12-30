@@ -264,6 +264,10 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"TurnPocketSpeed", {PERSISTENT | BACKUP, FLOAT, "10.0"}},
     {"LeftLineGuard", {PERSISTENT | BACKUP, BOOL, "0"}},
     {"TurnPersonality", {PERSISTENT | BACKUP, INT, "0"}},
+    {"SoftenLfa2Override", {PERSISTENT | BACKUP, INT, "0"}},
+    {"MdpsDropoutAlert", {PERSISTENT | BACKUP, BOOL, "1"}},
+    {"RuralRoadControl", {PERSISTENT | BACKUP, BOOL, "0"}},
+    {"RuralRoadOffset", {PERSISTENT | BACKUP, FLOAT, "0.4"}},
     {"Blendful", {PERSISTENT | BACKUP, BOOL, "0"}},
     {"PlanplusControl", {PERSISTENT | BACKUP, FLOAT, "1.0"}},
 
