@@ -477,7 +477,11 @@ def main(demo=False):
       r_lane_change_prob = desire_state[log.Desire.laneChangeRight]
       lane_change_prob = l_lane_change_prob + r_lane_change_prob
       left_edge, right_edge = RELC.update_and_fill(modelv2_send.modelV2, mdv2sp_send.modelDataV2SP, v_ego)
-      DH.update(sm['carState'], sm['carControl'].latActive, lane_change_prob, left_edge, right_edge)
+      desire_pred = modelv2_send.modelV2.meta.desirePrediction
+      turn_left_prob = float(desire_pred[log.Desire.turnLeft]) if len(desire_pred) > log.Desire.turnLeft else 0.0
+      turn_right_prob = float(desire_pred[log.Desire.turnRight]) if len(desire_pred) > log.Desire.turnRight else 0.0
+      DH.update(sm['carState'], sm['carControl'].latActive, lane_change_prob, left_edge, right_edge,
+                turn_left_prob=turn_left_prob, turn_right_prob=turn_right_prob)
       modelv2_send.modelV2.meta.laneChangeState = DH.lane_change_state
       modelv2_send.modelV2.meta.laneChangeDirection = DH.lane_change_direction
       mdv2sp_send.valid = modelv2_send.valid

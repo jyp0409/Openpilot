@@ -54,6 +54,7 @@ class LaneTurnController:
     self.start_below_speed = True
 
     self.turn_timer = 0.0
+    self.turn_latched = False
     self.last_blinker_dir = TurnDirection.none
 
     self.read_params()
@@ -71,37 +72,48 @@ class LaneTurnController:
       self.read_params()
     self.param_read_counter += 1
 
-  def update_lane_turn(self, blindspot_left: bool, blindspot_right: bool, left_blinker: bool, right_blinker: bool, v_ego: float) -> None:
+  def update_lane_turn(self, blindspot_left: bool, blindspot_right: bool, left_blinker: bool, right_blinker: bool, v_ego: float,
+                       turn_left_prob: float = 0.0, turn_right_prob: float = 0.0,
+                       steering_torque: float = 0.0, steering_pressed: bool = False) -> None:
     if left_blinker and not right_blinker:
       blinker_dir = TurnDirection.turnLeft
       blindspot = blindspot_left
+      turn_prob = turn_left_prob
     elif right_blinker and not left_blinker:
       blinker_dir = TurnDirection.turnRight
       blindspot = blindspot_right
+      turn_prob = turn_right_prob
     else:
       blinker_dir = TurnDirection.none
       blindspot = False
+      turn_prob = 0.0
 
-    # Reset timer whenever blinker turns off or switches sides
+    # Reset state whenever blinker turns off or switches sides
     if blinker_dir == TurnDirection.none or blinker_dir != self.last_blinker_dir:
       self.turn_timer = 0.0
+      self.turn_latched = False
       self.turn_direction = TurnDirection.none
       self.last_blinker_dir = blinker_dir
       return
 
     below_speed = v_ego < self.lane_turn_value
+    nudge_confirmed = steering_pressed and (
+      (blinker_dir == TurnDirection.turnLeft and steering_torque > 0) or
+      (blinker_dir == TurnDirection.turnRight and steering_torque < 0)
+    )
 
-    if self.start_below_speed:
-      # Mode 1: Timer only counts once speed drops below max lane turn speed
-      if below_speed:
+    # Hybrid trigger: model desirePrediction >= 0.60 for 0.2s, OR light steering nudge in blinker direction
+    if below_speed and not blindspot:
+      if turn_prob >= 0.60:
         self.turn_timer += DT_MDL
       else:
-        self.turn_timer = 0.0
+        self.turn_timer = max(0.0, self.turn_timer - DT_MDL)
+      if self.turn_timer >= 0.2 or nudge_confirmed:
+        self.turn_latched = True
     else:
-      # Mode 2: Timer starts immediately when blinker is flipped on
-      self.turn_timer += DT_MDL
+      self.turn_timer = 0.0
 
-    if below_speed and not blindspot and self.turn_timer >= self.delay_sec:
+    if self.turn_latched and below_speed and not blindspot:
       self.turn_direction = blinker_dir
     else:
       self.turn_direction = TurnDirection.none
