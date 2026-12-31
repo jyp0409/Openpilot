@@ -173,7 +173,7 @@ class CarEvents:
       self._mdps_dropout_alert = self._params.get_bool("MdpsDropoutAlert")
 
     if CS.steerFaultTemporary:
-      if self._mdps_dropout_alert and not CS.standstill:
+      if self._mdps_dropout_alert and CS.vEgo > 3.0 and abs(CS.steeringAngleDeg) < 180.0:
         self.no_steer_warning = False
         self.silent_steer_warning = False
         events.add(EventName.steerTempUnavailable)
