@@ -2091,13 +2091,10 @@
               ]
             },
             {
-              "key": "LaneTurnDelay",
-              "widget": "option",
-              "title": "Turn Signal Delay",
-              "description": "Delay in seconds before triggering a 90-degree turn desire.",
-              "min": 0.5,
-              "max": 5.0,
-              "step": 0.5,
+              "key": "HybridTurnEnabled",
+              "widget": "toggle",
+              "title": "Hybrid Model-Based Turn",
+              "description": "Automatically commit to a turn when model confidence holds above threshold below the auto-commit speed. A light steering nudge still works as a fallback.",
               "enablement": [
                 {
                   "type": "param",
@@ -2107,14 +2104,68 @@
               ]
             },
             {
-              "key": "LaneTurnStartBelowSpeed",
-              "widget": "toggle",
-              "title": "Start Turn Timer Below Max Speed",
-              "description": "Start the turn delay countdown only after vehicle speed drops below the max activation speed. When off, the timer starts as soon as the blinker is engaged.",
+              "key": "HybridTurnMaxSpeed",
+              "widget": "option",
+              "title": "Hybrid Auto-Commit Max Speed",
+              "description": "Maximum speed for automatic model-based turn commits. Lowering this prevents early turn-in while approaching intersections.",
+              "min": 10,
+              "max": 20,
+              "step": 0.5,
+              "unit": {
+                "metric": "km/h",
+                "imperial": "mph"
+              },
               "enablement": [
                 {
                   "type": "param",
                   "key": "LaneTurnDesire",
+                  "equals": true
+                },
+                {
+                  "type": "param",
+                  "key": "HybridTurnEnabled",
+                  "equals": true
+                }
+              ]
+            },
+            {
+              "key": "HybridTurnConfidence",
+              "widget": "option",
+              "title": "Hybrid Turn Confidence (pTurn)",
+              "description": "Minimum model turn probability required before auto-committing.",
+              "min": 0.55,
+              "max": 0.9,
+              "step": 0.05,
+              "enablement": [
+                {
+                  "type": "param",
+                  "key": "LaneTurnDesire",
+                  "equals": true
+                },
+                {
+                  "type": "param",
+                  "key": "HybridTurnEnabled",
+                  "equals": true
+                }
+              ]
+            },
+            {
+              "key": "HybridTurnHoldTime",
+              "widget": "option",
+              "title": "Hybrid Turn Hold Time",
+              "description": "Seconds that model confidence must stay above threshold to filter out brief driveway spikes.",
+              "min": 0.2,
+              "max": 0.8,
+              "step": 0.1,
+              "enablement": [
+                {
+                  "type": "param",
+                  "key": "LaneTurnDesire",
+                  "equals": true
+                },
+                {
+                  "type": "param",
+                  "key": "HybridTurnEnabled",
                   "equals": true
                 }
               ]

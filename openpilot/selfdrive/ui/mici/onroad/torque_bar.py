@@ -185,7 +185,7 @@ class TorqueBar(Widget):
         desired_angle = controls_state.lateralControlState.angleState.steeringAngleDesiredDeg if controls_state.lateralControlState.which() == 'angleState' else 0.0
         peak_angle = desired_angle if abs(desired_angle) > abs(car_state.steeringAngleDeg) else car_state.steeringAngleDeg
         angle_util = peak_angle / 140.0
-        torque = angle_util if abs(angle_util) > abs(accel_util) else accel_util
+        torque = -(angle_util if abs(angle_util) > abs(accel_util) else accel_util)
       else:
         torque = 0.0
     else:

@@ -13,32 +13,39 @@ from openpilot.common.realtime import DT_MDL
 TurnDirection = custom.ModelDataV2SP.TurnDirection
 
 
+def _get_float(p: Params, key: str, default: float) -> float:
+  try:
+    return float(p.get(key, return_default=True))
+  except (TypeError, ValueError):
+    return default
+
+
 def load_lane_turn_config(params: Params | None = None) -> dict:
   p = params or Params()
-  try:
-    max_speed = float(p.get("LaneTurnValue", return_default=True))
-  except (TypeError, ValueError):
-    max_speed = 19.0
-  try:
-    delay = float(p.get("LaneTurnDelay", return_default=True))
-  except (TypeError, ValueError):
-    delay = 2.0
-  delay = max(0.5, min(5.0, round(delay * 2.0) / 2.0))
-  start_below_speed = p.get_bool("LaneTurnStartBelowSpeed")
+  max_speed = _get_float(p, "LaneTurnValue", 19.0)
+  hybrid_enabled = p.get_bool("HybridTurnEnabled")
+  hybrid_max_speed = max(5.0, min(25.0, _get_float(p, "HybridTurnMaxSpeed", 14.5)))
+  hybrid_confidence = max(0.50, min(0.95, _get_float(p, "HybridTurnConfidence", 0.75)))
+  hybrid_hold_time = max(0.1, min(1.5, _get_float(p, "HybridTurnHoldTime", 0.4)))
   return {
     "max_speed_mph": max_speed,
-    "delay_sec": delay,
-    "start_below_speed": start_below_speed,
+    "hybrid_enabled": hybrid_enabled,
+    "hybrid_max_speed": hybrid_max_speed,
+    "hybrid_confidence": hybrid_confidence,
+    "hybrid_hold_time": hybrid_hold_time,
   }
 
 
 def save_lane_turn_config(cfg: dict, params: Params | None = None) -> None:
   p = params or Params()
-  if "delay_sec" in cfg:
-    delay = max(0.5, min(5.0, round(float(cfg["delay_sec"]) * 2.0) / 2.0))
-    p.put("LaneTurnDelay", delay)
-  if "start_below_speed" in cfg:
-    p.put_bool("LaneTurnStartBelowSpeed", bool(cfg["start_below_speed"]))
+  if "hybrid_enabled" in cfg:
+    p.put_bool("HybridTurnEnabled", bool(cfg["hybrid_enabled"]))
+  if "hybrid_max_speed" in cfg:
+    p.put("HybridTurnMaxSpeed", max(5.0, min(25.0, float(cfg["hybrid_max_speed"]))))
+  if "hybrid_confidence" in cfg:
+    p.put("HybridTurnConfidence", max(0.50, min(0.95, float(cfg["hybrid_confidence"]))))
+  if "hybrid_hold_time" in cfg:
+    p.put("HybridTurnHoldTime", max(0.1, min(1.5, float(cfg["hybrid_hold_time"]))))
 
 
 class LaneTurnController:
@@ -50,8 +57,10 @@ class LaneTurnController:
 
     self.enabled = self.params.get_bool("LaneTurnDesire")
     self.lane_turn_value = 19.0 * CV.MPH_TO_MS
-    self.delay_sec = 2.0
-    self.start_below_speed = True
+    self.hybrid_enabled = True
+    self.hybrid_max_speed = 14.5 * CV.MPH_TO_MS
+    self.hybrid_confidence = 0.75
+    self.hybrid_hold_time = 0.4
 
     self.turn_timer = 0.0
     self.turn_latched = False
@@ -64,8 +73,10 @@ class LaneTurnController:
     unit_to_ms = CV.KPH_TO_MS if self.params.get_bool("IsMetric") else CV.MPH_TO_MS
     cfg = load_lane_turn_config(self.params)
     self.lane_turn_value = cfg["max_speed_mph"] * unit_to_ms
-    self.delay_sec = cfg["delay_sec"]
-    self.start_below_speed = cfg["start_below_speed"]
+    self.hybrid_enabled = cfg["hybrid_enabled"]
+    self.hybrid_max_speed = cfg["hybrid_max_speed"] * unit_to_ms
+    self.hybrid_confidence = cfg["hybrid_confidence"]
+    self.hybrid_hold_time = cfg["hybrid_hold_time"]
 
   def update_params(self) -> None:
     if self.param_read_counter % 50 == 0:
@@ -97,18 +108,19 @@ class LaneTurnController:
       return
 
     below_speed = v_ego < self.lane_turn_value
+    auto_below_speed = v_ego < self.hybrid_max_speed
     nudge_confirmed = steering_pressed and (
       (blinker_dir == TurnDirection.turnLeft and steering_torque > 0) or
       (blinker_dir == TurnDirection.turnRight and steering_torque < 0)
     )
 
-    # Hybrid trigger: model desirePrediction >= 0.60 for 0.2s, OR light steering nudge in blinker direction
+    # Hybrid trigger: model pTurn >= confidence for hold_time below hybrid_max_speed, OR light steering nudge
     if below_speed and not blindspot:
-      if turn_prob >= 0.60:
+      if self.hybrid_enabled and auto_below_speed and turn_prob >= self.hybrid_confidence:
         self.turn_timer += DT_MDL
       else:
         self.turn_timer = max(0.0, self.turn_timer - DT_MDL)
-      if self.turn_timer >= 0.2 or nudge_confirmed:
+      if (self.hybrid_enabled and self.turn_timer >= self.hybrid_hold_time) or nudge_confirmed:
         self.turn_latched = True
     else:
       self.turn_timer = 0.0
