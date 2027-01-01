@@ -40,7 +40,11 @@ class RuralRoadControl:
       road_width = right_y - left_y
       if road_width >= MIN_ROAD_WIDTH:
         max_safe_offset = max(0.0, right_y - (HALF_CAR_WIDTH + RIGHT_EDGE_BUFFER))
-        target_offset = float(np.clip(target_bias, 0.0, min(0.5, max_safe_offset)))
+        edge_conf = 1.0
+        if 'road_edges_stds' in model_output:
+          right_std = float(model_output['road_edges_stds'][0, 1, 0, 0])
+          edge_conf = float(np.interp(right_std, [0.25, 0.75], [1.0, 0.0]))
+        target_offset = float(np.clip(target_bias * edge_conf, 0.0, min(0.5, max_safe_offset)))
 
     max_step = RAMP_RATE * DT_MDL
     self.current_offset = float(np.clip(target_offset, self.current_offset - max_step, self.current_offset + max_step))

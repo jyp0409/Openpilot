@@ -94,6 +94,17 @@ sections:
       - type: param
         key: HybridTurnEnabled
         equals: true
+  - key: HybridTurnAutoTune
+    widget: toggle
+    title: Offroad ML Auto-Tune (Hybrid Turn)
+    description: When parked, analyzes your latest drive to gently tune HybridTurnConfidence, MaxSpeed, and HoldTime within safe bounds.
+    enablement:
+      - type: param
+        key: LaneTurnDesire
+        equals: true
+      - type: param
+        key: HybridTurnEnabled
+        equals: true
   - key: TurnPocketMerge
     widget: toggle
     title: Two-Stage Turn Pocket Merge

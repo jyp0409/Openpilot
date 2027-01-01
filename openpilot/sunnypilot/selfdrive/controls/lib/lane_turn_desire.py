@@ -85,7 +85,7 @@ class LaneTurnController:
 
   def update_lane_turn(self, blindspot_left: bool, blindspot_right: bool, left_blinker: bool, right_blinker: bool, v_ego: float,
                        turn_left_prob: float = 0.0, turn_right_prob: float = 0.0,
-                       steering_torque: float = 0.0, steering_pressed: bool = False) -> None:
+                       steering_torque: float = 0.0, steering_pressed: bool = False, lead_blocking: bool = False) -> None:
     if left_blinker and not right_blinker:
       blinker_dir = TurnDirection.turnLeft
       blindspot = blindspot_left
@@ -116,7 +116,7 @@ class LaneTurnController:
 
     # Hybrid trigger: model pTurn >= confidence for hold_time below hybrid_max_speed, OR light steering nudge
     if below_speed and not blindspot:
-      if self.hybrid_enabled and auto_below_speed and turn_prob >= self.hybrid_confidence:
+      if self.hybrid_enabled and auto_below_speed and not lead_blocking and turn_prob >= self.hybrid_confidence:
         self.turn_timer += DT_MDL
       else:
         self.turn_timer = max(0.0, self.turn_timer - DT_MDL)

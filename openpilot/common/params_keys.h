@@ -262,6 +262,7 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"HybridTurnMaxSpeed", {PERSISTENT | BACKUP, FLOAT, "14.5"}},
     {"HybridTurnConfidence", {PERSISTENT | BACKUP, FLOAT, "0.75"}},
     {"HybridTurnHoldTime", {PERSISTENT | BACKUP, FLOAT, "0.4"}},
+    {"HybridTurnAutoTune", {PERSISTENT | BACKUP, BOOL, "0"}},
     {"TurnPocketMerge", {PERSISTENT | BACKUP, BOOL, "1"}},
     {"TurnPocketSpeed", {PERSISTENT | BACKUP, FLOAT, "10.0"}},
     {"LeftLineGuard", {PERSISTENT | BACKUP, BOOL, "0"}},

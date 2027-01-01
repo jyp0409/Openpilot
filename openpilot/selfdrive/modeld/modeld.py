@@ -480,8 +480,15 @@ def main(demo=False):
       desire_pred = modelv2_send.modelV2.meta.desirePrediction
       turn_left_prob = float(desire_pred[log.Desire.turnLeft]) if len(desire_pred) > log.Desire.turnLeft else 0.0
       turn_right_prob = float(desire_pred[log.Desire.turnRight]) if len(desire_pred) > log.Desire.turnRight else 0.0
+      leads = modelv2_send.modelV2.leadsV3
+      lead_blocking = (
+        len(leads) > 0 and leads[0].prob > 0.5 and
+        len(leads[0].x) > 0 and leads[0].x[0] < 12.0 and
+        len(leads[0].v) > 0 and leads[0].v[0] < 2.0 and
+        len(leads[0].y) > 0 and abs(leads[0].y[0]) < 2.5
+      )
       DH.update(sm['carState'], sm['carControl'].latActive, lane_change_prob, left_edge, right_edge,
-                turn_left_prob=turn_left_prob, turn_right_prob=turn_right_prob)
+                turn_left_prob=turn_left_prob, turn_right_prob=turn_right_prob, lead_blocking=lead_blocking)
       modelv2_send.modelV2.meta.laneChangeState = DH.lane_change_state
       modelv2_send.modelV2.meta.laneChangeDirection = DH.lane_change_direction
       mdv2sp_send.valid = modelv2_send.valid

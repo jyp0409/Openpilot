@@ -53,7 +53,7 @@ class DesireHelper:
       self.turn_pocket_speed = float(self.params.get("TurnPocketSpeed") or 0) * speed_unit
     self.param_read_counter += 1
 
-  def update(self, carstate, lateral_active, lane_change_prob, left_edge_detected=False, right_edge_detected=False, turn_left_prob=0.0, turn_right_prob=0.0):
+  def update(self, carstate, lateral_active, lane_change_prob, left_edge_detected=False, right_edge_detected=False, turn_left_prob=0.0, turn_right_prob=0.0, lead_blocking=False):
     self.alc.update_params()
     self.lane_turn_controller.update_params()
     self._update_turn_pocket_params()
@@ -69,7 +69,7 @@ class DesireHelper:
     self.lane_turn_controller.update_lane_turn(blindspot_left=carstate.leftBlindspot, blindspot_right=carstate.rightBlindspot,
                                                left_blinker=carstate.leftBlinker, right_blinker=carstate.rightBlinker, v_ego=v_ego,
                                                turn_left_prob=turn_left_prob, turn_right_prob=turn_right_prob,
-                                               steering_torque=carstate.steeringTorque, steering_pressed=carstate.steeringPressed)
+                                               steering_torque=carstate.steeringTorque, steering_pressed=carstate.steeringPressed, lead_blocking=lead_blocking)
     self.lane_turn_direction = self.lane_turn_controller.get_turn_direction()
 
     if not lateral_active or self.lane_change_timer > LANE_CHANGE_TIME_MAX or self.alc.lane_change_set_timer == AutoLaneChangeMode.OFF:
