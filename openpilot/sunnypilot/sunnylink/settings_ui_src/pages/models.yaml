@@ -43,16 +43,16 @@ sections:
     - $ref: '#/macros/advanced_only'
   - key: HybridTurnEnabled
     widget: toggle
-    title: Hybrid Model-Based Turn
-    description: Automatically commit to a turn when model confidence holds above threshold below the auto-commit speed. A light steering nudge still works as a fallback.
+    title: Auto-Commit Intersection Turns
+    description: "Automatically starts a 90-degree turn when your blinker is on and the driving model is confident you're at the intersection. A light steering nudge still works anytime as a fallback."
     enablement:
       - type: param
         key: LaneTurnDesire
         equals: true
   - key: HybridTurnMaxSpeed
     widget: option
-    title: Hybrid Auto-Commit Max Speed
-    description: Maximum speed for automatic model-based turn commits. Lowering this prevents early turn-in while approaching intersections.
+    title: Auto-Turn Max Speed
+    description: "Highest speed at which the car can automatically commit to a turn. Lowering this prevents early turn-in while approaching intersections."
     min: 10
     max: 20
     step: 0.5
@@ -68,8 +68,8 @@ sections:
         equals: true
   - key: HybridTurnConfidence
     widget: option
-    title: Hybrid Turn Confidence (pTurn)
-    description: Minimum model turn probability required before auto-committing.
+    title: Model Turn Confidence Threshold
+    description: "How certain the driving model must be before automatically starting a turn. Higher values wait longer and reduce false triggers; lower values commit earlier."
     min: 0.55
     max: 0.90
     step: 0.05
@@ -82,8 +82,8 @@ sections:
         equals: true
   - key: HybridTurnHoldTime
     widget: option
-    title: Hybrid Turn Hold Time
-    description: Seconds that model confidence must stay above threshold to filter out brief driveway spikes.
+    title: Turn Confirmation Delay
+    description: "How long model confidence must stay above the threshold before committing. Filters out brief false spikes from driveways or slip lanes."
     min: 0.2
     max: 0.8
     step: 0.1
@@ -96,8 +96,8 @@ sections:
         equals: true
   - key: HybridTurnAutoTune
     widget: toggle
-    title: Offroad ML Auto-Tune (Hybrid Turn)
-    description: When parked, analyzes your latest drive to gently tune HybridTurnConfidence, MaxSpeed, and HoldTime within safe bounds.
+    title: Auto-Tune Turn Timing (Offroad)
+    description: "When parked, reviews your last drive for early overrides or manual nudges and gently adjusts speed, confidence, and delay within safe limits."
     enablement:
       - type: param
         key: LaneTurnDesire
