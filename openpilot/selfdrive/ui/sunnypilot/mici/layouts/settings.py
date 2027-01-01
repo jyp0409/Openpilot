@@ -52,13 +52,6 @@ class SettingsLayoutSP(OP.SettingsLayout):
     models_btn = SettingsBigButton(tr("models"), "", gui_app.texture("../../sunnypilot/selfdrive/assets/offroad/icon_models.png", ICON_SIZE, ICON_SIZE))
     models_btn.set_click_callback(lambda: gui_app.push_widget(models_panel))
 
-    # Custom Lane Turn Desire controls (reads/writes /data/lane_turn_config.json)
-    self._lt_cfg = load_lane_turn_config()
-    self._turn_delay_btn = SettingsBigButton("turn delay", f"{self._lt_cfg['delay_sec']:.1f}s", self.icon_turn_btn)
-    self._turn_delay_btn.set_click_callback(self._cycle_turn_delay)
-
-    self._turn_mode_btn = SettingsBigButton("turn timer", self._turn_mode_label(), self.icon_turn_btn)
-    self._turn_mode_btn.set_click_callback(self._toggle_turn_mode)
 
     # onroad: enable button sits at the front (left of toggles)
     self._enable_offroad_btn_onroad = BigCircleButton(self.icon_offroad_enable, red=True)
@@ -78,8 +71,6 @@ class SettingsLayoutSP(OP.SettingsLayout):
 
     items.insert(1, models_btn)
     items.insert(5, sunnylink_btn)
-    items.append(self._turn_delay_btn)
-    items.append(self._turn_mode_btn)
 
     # front slots (only one ever visible at a time): exit-always-offroad, then enable-onroad
     items.insert(0, self._enable_offroad_btn_onroad)
